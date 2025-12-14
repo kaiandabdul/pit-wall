@@ -8,14 +8,14 @@
  * Called by: Pit Wall Risk Agent via Rovo
  */
 
-import { storage } from '@forge/api';
-import { fetchAndEnrichSprintIssues } from '../../lib/jiraApi';
+import { storage } from "@forge/api";
+import { fetchAndEnrichSprintIssues } from "../../lib/jiraApi";
 import {
   analyzeWorkload,
   findOverloadedAssignees,
   findUnderloadedAssignees,
   classifyRisks,
-} from '../../lib/riskEngine';
+} from "../../lib/riskEngine";
 import {
   RebalanceAssignmentsInput,
   RebalanceAssignmentsResult,
@@ -23,7 +23,7 @@ import {
   ProjectSettings,
   DEFAULT_THRESHOLDS,
   PitWallIssue,
-} from '../../lib/types';
+} from "../../lib/types";
 
 // =============================================================================
 // HELPER FUNCTIONS
@@ -47,13 +47,15 @@ function getSettingsKey(projectKey: string): string {
  */
 function validateInputs(
   inputs: unknown
-): { valid: true; data: RebalanceAssignmentsInput } | { valid: false; error: string } {
+):
+  | { valid: true; data: RebalanceAssignmentsInput }
+  | { valid: false; error: string } {
   const data = inputs as Record<string, unknown>;
 
-  if (!data.projectKey || typeof data.projectKey !== 'string') {
+  if (!data.projectKey || typeof data.projectKey !== "string") {
     return {
       valid: false,
-      error: 'Project key is required and must be a string',
+      error: "Project key is required and must be a string",
     };
   }
 
@@ -161,8 +163,9 @@ function generateSuggestions(
 
       // Limit suggestions per overloaded person to avoid overwhelming changes
       if (
-        suggestions.filter((s) => s.fromAccountId === overloadedPerson.accountId)
-          .length >= 2
+        suggestions.filter(
+          (s) => s.fromAccountId === overloadedPerson.accountId
+        ).length >= 2
       ) {
         break;
       }
@@ -202,11 +205,11 @@ function generateSuggestions(
  * //   workloadSummary: [...]
  * // }
  */
-export async function rebalanceAssignmentsHandler(
-  req: { payload: unknown }
-): Promise<RebalanceAssignmentsResult> {
+export async function rebalanceAssignmentsHandler(req: {
+  payload: unknown;
+}): Promise<RebalanceAssignmentsResult> {
   console.log(
-    'rebalanceAssignmentsHandler invoked with:',
+    "rebalanceAssignmentsHandler invoked with:",
     JSON.stringify(req.payload)
   );
 
@@ -215,8 +218,8 @@ export async function rebalanceAssignmentsHandler(
   // -------------------------------------------------------------------------
   const validation = validateInputs(req.payload);
 
-  if (!validation.valid) {
-    console.error('Input validation failed:', validation.error);
+  if (validation.valid === false) {
+    console.error("Input validation failed:", validation.error);
     return {
       success: false,
       error: validation.error,
@@ -268,11 +271,7 @@ export async function rebalanceAssignmentsHandler(
     // -------------------------------------------------------------------------
     // Step 5: Generate suggestions
     // -------------------------------------------------------------------------
-    const suggestions = generateSuggestions(
-      allIssues,
-      overloaded,
-      underloaded
-    );
+    const suggestions = generateSuggestions(allIssues, overloaded, underloaded);
 
     console.log(`Generated ${suggestions.length} rebalancing suggestions`);
 
@@ -296,7 +295,7 @@ export async function rebalanceAssignmentsHandler(
       workloadSummary,
     };
   } catch (error) {
-    console.error('Error in rebalanceAssignmentsHandler:', error);
+    console.error("Error in rebalanceAssignmentsHandler:", error);
     return {
       success: false,
       error: `Failed to analyze workload: ${String(error)}`,

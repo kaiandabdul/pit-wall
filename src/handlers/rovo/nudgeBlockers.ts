@@ -7,9 +7,9 @@
  * Called by: Pit Wall Risk Agent via Rovo
  */
 
-import { storage } from '@forge/api';
-import { fetchAndEnrichSprintIssues, addComment } from '../../lib/jiraApi';
-import { classifyRisks } from '../../lib/riskEngine';
+import { storage } from "@forge/api";
+import { fetchAndEnrichSprintIssues, addComment } from "../../lib/jiraApi";
+import { classifyRisks } from "../../lib/riskEngine";
 import {
   NudgeBlockersInput,
   NudgeBlockersResult,
@@ -18,7 +18,7 @@ import {
   DEFAULT_NUDGE_TEMPLATE,
   AddCommentResult,
   PitWallIssue,
-} from '../../lib/types';
+} from "../../lib/types";
 
 // =============================================================================
 // CONSTANTS
@@ -52,20 +52,20 @@ function validateInputs(
 ): { valid: true; data: NudgeBlockersInput } | { valid: false; error: string } {
   const data = inputs as Record<string, unknown>;
 
-  if (!data.projectKey || typeof data.projectKey !== 'string') {
+  if (!data.projectKey || typeof data.projectKey !== "string") {
     return {
       valid: false,
-      error: 'Project key is required and must be a string',
+      error: "Project key is required and must be a string",
     };
   }
 
   const count =
-    typeof data.count === 'number' && data.count > 0
+    typeof data.count === "number" && data.count > 0
       ? data.count
       : DEFAULT_NUDGE_COUNT;
 
   const template =
-    typeof data.template === 'string' && data.template.trim().length > 0
+    typeof data.template === "string" && data.template.trim().length > 0
       ? data.template.trim()
       : undefined;
 
@@ -93,7 +93,7 @@ function generateNudgeMessage(issue: PitWallIssue, template: string): string {
 
   // Add blocker context if available
   if (issue.blockedBy.length > 0) {
-    const blockerKeys = issue.blockedBy.map((b) => b.key).join(', ');
+    const blockerKeys = issue.blockedBy.map((b) => b.key).join(", ");
     message += `\n\nBlocked by: ${blockerKeys}`;
   }
 
@@ -128,18 +128,21 @@ function generateNudgeMessage(issue: PitWallIssue, template: string): string {
  * //   results: [{ success: true, issueKey: "PRJ-123", commentId: "..." }, ...]
  * // }
  */
-export async function nudgeBlockersHandler(
-  req: { payload: unknown }
-): Promise<NudgeBlockersResult> {
-  console.log('nudgeBlockersHandler invoked with:', JSON.stringify(req.payload));
+export async function nudgeBlockersHandler(req: {
+  payload: unknown;
+}): Promise<NudgeBlockersResult> {
+  console.log(
+    "nudgeBlockersHandler invoked with:",
+    JSON.stringify(req.payload)
+  );
 
   // -------------------------------------------------------------------------
   // Step 1: Validate inputs
   // -------------------------------------------------------------------------
   const validation = validateInputs(req.payload);
 
-  if (!validation.valid) {
-    console.error('Input validation failed:', validation.error);
+  if (validation.valid === false) {
+    console.error("Input validation failed:", validation.error);
     return {
       success: false,
       error: validation.error,
@@ -150,9 +153,7 @@ export async function nudgeBlockersHandler(
   }
 
   const { projectKey, count, template } = validation.data;
-  console.log(
-    `Nudging top ${count} blockers in project: ${projectKey}`
-  );
+  console.log(`Nudging top ${count} blockers in project: ${projectKey}`);
 
   try {
     // -------------------------------------------------------------------------
@@ -161,9 +162,13 @@ export async function nudgeBlockersHandler(
     const settingsKey = getSettingsKey(projectKey);
     const settings = (await storage.get(settingsKey)) as ProjectSettings | null;
     const thresholds = settings?.thresholds || DEFAULT_THRESHOLDS;
-    const nudgeTemplate = template || settings?.nudgeTemplate || DEFAULT_NUDGE_TEMPLATE;
+    const nudgeTemplate =
+      template || settings?.nudgeTemplate || DEFAULT_NUDGE_TEMPLATE;
 
-    console.log('Using nudge template:', nudgeTemplate.substring(0, 50) + '...');
+    console.log(
+      "Using nudge template:",
+      nudgeTemplate.substring(0, 50) + "..."
+    );
 
     // -------------------------------------------------------------------------
     // Step 3: Fetch and classify sprint issues
@@ -230,7 +235,7 @@ export async function nudgeBlockersHandler(
     // Log any failures
     const failures = nudgeResults.filter((r) => !r.success);
     if (failures.length > 0) {
-      console.warn('Some nudges failed:', failures);
+      console.warn("Some nudges failed:", failures);
     }
 
     return {
@@ -240,7 +245,7 @@ export async function nudgeBlockersHandler(
       results: nudgeResults,
     };
   } catch (error) {
-    console.error('Error in nudgeBlockersHandler:', error);
+    console.error("Error in nudgeBlockersHandler:", error);
     return {
       success: false,
       error: `Failed to nudge blockers: ${String(error)}`,

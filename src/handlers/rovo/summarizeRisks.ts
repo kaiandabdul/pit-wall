@@ -7,22 +7,22 @@
  * Called by: Pit Wall Risk Agent via Rovo
  */
 
-import { storage } from '@forge/api';
-import { fetchAndEnrichSprintIssues } from '../../lib/jiraApi';
+import { storage } from "@forge/api";
+import { fetchAndEnrichSprintIssues } from "../../lib/jiraApi";
 import {
   classifyRisks,
   generateRiskSummary,
   getTotalRiskCount,
   getPrimaryRiskReason,
   getRiskReasonLabel,
-} from '../../lib/riskEngine';
+} from "../../lib/riskEngine";
 import {
   SummarizeRisksInput,
   SummarizeRisksResult,
   ProjectSettings,
   DEFAULT_THRESHOLDS,
   PitWallIssue,
-} from '../../lib/types';
+} from "../../lib/types";
 
 // =============================================================================
 // CONSTANTS
@@ -53,18 +53,20 @@ function getSettingsKey(projectKey: string): string {
  */
 function validateInputs(
   inputs: unknown
-): { valid: true; data: SummarizeRisksInput } | { valid: false; error: string } {
+):
+  | { valid: true; data: SummarizeRisksInput }
+  | { valid: false; error: string } {
   const data = inputs as Record<string, unknown>;
 
-  if (!data.projectKey || typeof data.projectKey !== 'string') {
+  if (!data.projectKey || typeof data.projectKey !== "string") {
     return {
       valid: false,
-      error: 'Project key is required and must be a string',
+      error: "Project key is required and must be a string",
     };
   }
 
   const maxResults =
-    typeof data.maxResults === 'number' && data.maxResults > 0
+    typeof data.maxResults === "number" && data.maxResults > 0
       ? data.maxResults
       : DEFAULT_MAX_RESULTS;
 
@@ -83,13 +85,15 @@ function validateInputs(
  * @param issue - The enriched issue
  * @returns Formatted issue object for response
  */
-function formatIssueForSummary(
-  issue: PitWallIssue
-): { key: string; summary: string; riskReason: string } {
+function formatIssueForSummary(issue: PitWallIssue): {
+  key: string;
+  summary: string;
+  riskReason: string;
+} {
   const primaryReason = getPrimaryRiskReason(issue.risk.riskReasons);
   const reasonLabel = primaryReason
     ? getRiskReasonLabel(primaryReason)
-    : 'At Risk';
+    : "At Risk";
 
   return {
     key: issue.key,
@@ -126,28 +130,33 @@ function formatIssueForSummary(
  * //   issues: [{ key: "PRJ-123", summary: "Fix payment flow", riskReason: "Blocked" }]
  * // }
  */
-export async function summarizeRisksHandler(
-  req: { payload: unknown }
-): Promise<SummarizeRisksResult> {
-  console.log('summarizeRisksHandler invoked with:', JSON.stringify(req.payload));
+export async function summarizeRisksHandler(req: {
+  payload: unknown;
+}): Promise<SummarizeRisksResult> {
+  console.log(
+    "summarizeRisksHandler invoked with:",
+    JSON.stringify(req.payload)
+  );
 
   // -------------------------------------------------------------------------
   // Step 1: Validate inputs
   // -------------------------------------------------------------------------
   const validation = validateInputs(req.payload);
 
-  if (!validation.valid) {
-    console.error('Input validation failed:', validation.error);
+  if (validation.valid === false) {
+    console.error("Input validation failed:", validation.error);
     return {
       success: false,
       error: validation.error,
-      summary: '',
+      summary: "",
       issues: [],
     };
   }
 
   const { projectKey, maxResults } = validation.data;
-  console.log(`Summarizing risks for project: ${projectKey}, max: ${maxResults}`);
+  console.log(
+    `Summarizing risks for project: ${projectKey}, max: ${maxResults}`
+  );
 
   try {
     // -------------------------------------------------------------------------
@@ -157,7 +166,7 @@ export async function summarizeRisksHandler(
     const settings = (await storage.get(settingsKey)) as ProjectSettings | null;
     const thresholds = settings?.thresholds || DEFAULT_THRESHOLDS;
 
-    console.log('Using thresholds:', JSON.stringify(thresholds));
+    console.log("Using thresholds:", JSON.stringify(thresholds));
 
     // -------------------------------------------------------------------------
     // Step 3: Fetch and enrich sprint issues
@@ -216,11 +225,11 @@ export async function summarizeRisksHandler(
       issues: topIssues,
     };
   } catch (error) {
-    console.error('Error in summarizeRisksHandler:', error);
+    console.error("Error in summarizeRisksHandler:", error);
     return {
       success: false,
       error: `Failed to summarize risks: ${String(error)}`,
-      summary: '',
+      summary: "",
       issues: [],
     };
   }
